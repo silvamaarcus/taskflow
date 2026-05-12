@@ -1,127 +1,71 @@
 'use client';
 
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
-import type { TableProps } from 'antd';
-import { Button, Select, Space, Table, Tag } from 'antd';
+import { CopyOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { App, Button, Card, Empty } from 'antd';
 import { useState } from 'react';
 
-import type { Task, TaskFormValues, TaskStatus } from '@/types/task';
+import type { Task, TaskFormValues } from '@/types/task';
 
 import TaskModal from './TaskModal';
 
-type StatusFilter = TaskStatus | 'all';
-
-const STATUS_FILTER_OPTIONS: Array<{ label: string; value: StatusFilter }> = [
-  { label: 'Todos os status', value: 'all' },
-  { label: 'Pendente', value: 'pendente' },
-  { label: 'Em Progresso', value: 'em_progresso' },
-  { label: 'Concluída', value: 'concluida' },
-];
-
-const STATUS_LABELS: Record<TaskStatus, string> = {
-  pendente: 'Pendente',
-  em_progresso: 'Em Progresso',
-  concluida: 'Concluída',
-};
-
-const STATUS_COLORS: Record<TaskStatus, string> = {
-  pendente: 'orange',
-  em_progresso: 'blue',
-  concluida: 'green',
-};
-
 export default function TasksPage() {
+  const { message } = App.useApp();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-
-  const filteredTasks =
-    statusFilter === 'all'
-      ? tasks
-      : tasks.filter((t) => t.status === statusFilter);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const handleSave = (values: TaskFormValues) => {
-    const newTask: Task = {
-      id: crypto.randomUUID(),
-      title: values.title,
-      description: values.description ?? '',
-      status: values.status,
-      createdAt: new Date(),
-    };
-    setTasks((prev) => [newTask, ...prev]);
+    if (editingTask) {
+      setTasks((prev) =>
+        prev.map((t) =>
+          t.id === editingTask.id
+            ? {
+                ...t,
+                title: values.title,
+                description: values.description ?? '',
+              }
+            : t,
+        ),
+      );
+    } else {
+      setTasks((prev) => [
+        {
+          id: crypto.randomUUID(),
+          title: values.title,
+          description: values.description ?? '',
+          createdAt: new Date(),
+        },
+        ...prev,
+      ]);
+    }
     setModalOpen(false);
+    setEditingTask(null);
   };
 
-  const handleDelete = (id: string) => {
-    setTasks((prev) => prev.filter((t) => t.id !== id));
+  const handleEdit = (task: Task) => {
+    setEditingTask(task);
+    setModalOpen(true);
   };
 
-  const columns: TableProps<Task>['columns'] = [
-    {
-      title: 'Título',
-      dataIndex: 'title',
-      key: 'title',
-      width: '20%',
-    },
-    {
-      title: 'Descrição',
-      dataIndex: 'description',
-      key: 'description',
-      responsive: ['md'],
-      render: (description: string) => (
-        <span className="line-clamp-2 max-w-xs text-gray-500">
-          {description || '—'}
-        </span>
-      ),
-    },
-    {
-      title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
-      width: '140px',
-      render: (status: TaskStatus) => (
-        <Tag color={STATUS_COLORS[status]}>{STATUS_LABELS[status]}</Tag>
-      ),
-    },
-    {
-      title: 'Criada em',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      responsive: ['sm'],
-      width: '130px',
-      render: (date: Date) =>
-        date.toLocaleDateString('pt-BR', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-        }),
-    },
-    {
-      title: 'Ações',
-      key: 'actions',
-      width: '90px',
-      render: (_, record) => (
-        <Space>
-          <Button
-            type="text"
-            icon={<EditOutlined />}
-            className="text-gray-500 hover:text-indigo-500"
-          />
-          <Button
-            type="text"
-            danger
-            icon={<DeleteOutlined />}
-            onClick={() => handleDelete(record.id)}
-          />
-        </Space>
-      ),
-    },
-  ];
+  const handleCopy = async (task: Task) => {
+    const text = [task.title, task.description].filter(Boolean).join('\n\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      message.success('Copiado para a área de transferência!');
+    } catch {
+      message.error('Não foi possível copiar.');
+    }
+  };
+
+  const handleClose = () => {
+    setModalOpen(false);
+    setEditingTask(null);
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 sm:p-6 md:p-8">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-4 flex items-center justify-between sm:mb-6">
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-6 flex items-center justify-between">
           <h1 className="text-xl font-semibold text-gray-900 sm:text-2xl">
             Tarefas
           </h1>
@@ -135,31 +79,58 @@ export default function TasksPage() {
           </Button>
         </div>
 
-        <div className="rounded-xl bg-white p-3 shadow-sm sm:p-6">
-          <div className="mb-4">
-            <Select<StatusFilter>
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={STATUS_FILTER_OPTIONS}
-              className="w-full sm:w-48"
-            />
+        {tasks.length === 0 ? (
+          <div className="rounded-xl bg-white p-12 text-center shadow-sm">
+            <Empty description="Nenhuma tarefa ainda" />
           </div>
-
-          <Table<Task>
-            columns={columns}
-            dataSource={filteredTasks}
-            rowKey="id"
-            locale={{ emptyText: 'Nenhuma tarefa encontrada' }}
-            pagination={{ pageSize: 10, hideOnSinglePage: true }}
-            scroll={{ x: true }}
-          />
-        </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {tasks.map((task) => (
+              <Card
+                key={task.id}
+                className="shadow-sm"
+                actions={[
+                  <Button
+                    key="copy"
+                    type="text"
+                    icon={<CopyOutlined />}
+                    onClick={() => handleCopy(task)}
+                  >
+                    Copiar
+                  </Button>,
+                  <Button
+                    key="edit"
+                    type="text"
+                    icon={<EditOutlined />}
+                    onClick={() => handleEdit(task)}
+                  >
+                    Editar
+                  </Button>,
+                ]}
+              >
+                <h2 className="mb-2 text-base font-semibold text-gray-900">
+                  {task.title}
+                </h2>
+                {task.description && (
+                  <p className="text-sm whitespace-pre-wrap text-gray-600">
+                    {task.description}
+                  </p>
+                )}
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
 
       <TaskModal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={handleClose}
         onSave={handleSave}
+        initialValues={
+          editingTask
+            ? { title: editingTask.title, description: editingTask.description }
+            : undefined
+        }
       />
     </div>
   );

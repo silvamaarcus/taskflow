@@ -1,52 +1,71 @@
 'use client';
 
 import { BulbOutlined } from '@ant-design/icons';
-import { Button, Form, Input, Modal, Select } from 'antd';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { App, Button, Form, Input, Modal } from 'antd';
+import { useEffect } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { z } from 'zod';
 
-import type { TaskFormValues, TaskStatus } from '@/types/task';
+import { betterDescription } from '@/lib/services';
+import type { TaskFormValues } from '@/types/task';
 
-const STATUS_OPTIONS: Array<{ label: string; value: TaskStatus }> = [
-  { label: 'Pendente', value: 'pendente' },
-  { label: 'Em Progresso', value: 'em_progresso' },
-  { label: 'Concluída', value: 'concluida' },
-];
+const taskSchema = z.object({
+  title: z.string().min(1, 'Informe o título da tarefa'),
+  description: z.string().optional(),
+});
 
 interface TaskModalProps {
   open: boolean;
   onClose: () => void;
-  onSave: (values: TaskFormValues) => void;
+  onSave: (_values: TaskFormValues) => void;
+  initialValues?: { title: string; description?: string };
 }
 
-export default function TaskModal({ open, onClose, onSave }: TaskModalProps) {
-  const [form] = Form.useForm<TaskFormValues>();
+export default function TaskModal({
+  open,
+  onClose,
+  onSave,
+  initialValues,
+}: TaskModalProps) {
+  const { message } = App.useApp();
 
-  const handleSave = async () => {
-    try {
-      const values = await form.validateFields();
-      onSave(values);
-      form.resetFields();
-    } catch {
-      // validation failed — keep modal open
+  const {
+    control,
+    handleSubmit,
+    getValues,
+    reset,
+    formState: { errors },
+  } = useForm<z.infer<typeof taskSchema>>({
+    resolver: zodResolver(taskSchema),
+    defaultValues: { title: '', description: '' },
+  });
+
+  useEffect(() => {
+    if (open) {
+      reset(initialValues ?? { title: '', description: '' });
     }
-  };
+  }, [open, initialValues, reset]);
+
+  const { mutate: betterAction, isPending } = useMutation({
+    mutationFn: betterDescription,
+    onSuccess: (output) => {
+      onSave({ title: getValues('title'), description: output });
+      reset();
+      message.success('Tarefa melhorada e salva!');
+    },
+  });
+
+  const handleImproveAndSave = handleSubmit((values) => {
+    const text = values.description || values.title;
+    betterAction(text);
+  });
 
   const handleClose = () => {
-    form.resetFields();
+    reset();
     onClose();
   };
-
-  const descriptionLabel = (
-    <span className="flex items-center gap-2">
-      Descrição
-      <button
-        type="button"
-        className="flex cursor-pointer items-center gap-1 text-xs text-gray-400 transition-colors hover:text-indigo-500"
-      >
-        <BulbOutlined />
-        Melhorar com IA
-      </button>
-    </span>
-  );
 
   return (
     <Modal
@@ -57,36 +76,42 @@ export default function TaskModal({ open, onClose, onSave }: TaskModalProps) {
       footer={
         <Button
           type="primary"
-          onClick={handleSave}
+          loading={isPending}
+          icon={<BulbOutlined />}
+          onClick={handleImproveAndSave}
           className="w-full sm:w-auto"
         >
-          Salvar
+          {isPending ? 'Melhorando...' : 'Melhorar com IA'}
         </Button>
       }
     >
-      <Form
-        form={form}
-        layout="vertical"
-        initialValues={{ status: 'pendente' as TaskStatus }}
-        className="mt-4"
-      >
+      <Form layout="vertical" className="mt-4">
         <Form.Item
           label="Título"
-          name="title"
-          rules={[{ required: true, message: 'Informe o título da tarefa' }]}
+          validateStatus={errors.title ? 'error' : ''}
+          help={errors.title?.message}
         >
-          <Input placeholder="Título da tarefa" />
-        </Form.Item>
-
-        <Form.Item label={descriptionLabel} name="description">
-          <Input.TextArea
-            placeholder="Descreva a tarefa... (use IA para melhorar)"
-            rows={4}
+          <Controller
+            name="title"
+            control={control}
+            render={({ field }) => (
+              <Input {...field} placeholder="Título da tarefa" />
+            )}
           />
         </Form.Item>
 
-        <Form.Item label="Status" name="status">
-          <Select options={STATUS_OPTIONS} />
+        <Form.Item label="Descrição">
+          <Controller
+            name="description"
+            control={control}
+            render={({ field }) => (
+              <Input.TextArea
+                {...field}
+                placeholder="Descreva a tarefa... (use IA para melhorar)"
+                rows={4}
+              />
+            )}
+          />
         </Form.Item>
       </Form>
     </Modal>
