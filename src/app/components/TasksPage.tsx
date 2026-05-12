@@ -1,7 +1,7 @@
 'use client';
 
 import { CopyOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { App, Button, Card, Empty } from 'antd';
+import { App, Button, Card, Empty, Typography } from 'antd';
 import { useState } from 'react';
 
 import type { Task, TaskFormValues } from '@/types/task';
@@ -63,10 +63,10 @@ export default function TasksPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 md:p-8">
+    <div className="min-h-screen bg-neutral-950 p-4 sm:p-6 md:p-8">
       <div className="mx-auto max-w-3xl">
         <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-xl font-semibold text-gray-900 sm:text-2xl">
+          <h1 className="text-xl font-semibold text-white sm:text-2xl">
             Tarefas
           </h1>
           <Button
@@ -80,8 +80,14 @@ export default function TasksPage() {
         </div>
 
         {tasks.length === 0 ? (
-          <div className="rounded-xl bg-white p-12 text-center shadow-sm">
-            <Empty description="Nenhuma tarefa ainda" />
+          <div className="rounded-xl bg-neutral-900 p-12 text-center text-white! shadow-sm">
+            <Empty
+              description={
+                <Typography.Text className="text-white!">
+                  Nenhuma tarefa ainda
+                </Typography.Text>
+              }
+            />
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -108,11 +114,11 @@ export default function TasksPage() {
                   </Button>,
                 ]}
               >
-                <h2 className="mb-2 text-base font-semibold text-gray-900">
+                <h2 className="mb-2 text-base font-semibold text-gray-200">
                   {task.title}
                 </h2>
                 {task.description && (
-                  <p className="text-sm whitespace-pre-wrap text-gray-600">
+                  <p className="text-sm whitespace-pre-wrap text-neutral-400">
                     {task.description}
                   </p>
                 )}

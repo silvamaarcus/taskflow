@@ -1,7 +1,7 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { App } from 'antd';
+import { App, ConfigProvider, theme } from 'antd';
 import { useState } from 'react';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -9,7 +9,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <App>{children}</App>
+      <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>
+        <App>{children}</App>
+      </ConfigProvider>
     </QueryClientProvider>
   );
 }
