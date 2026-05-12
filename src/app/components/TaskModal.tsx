@@ -53,8 +53,13 @@ export default function TaskModal({ open, onClose, onSave }: TaskModalProps) {
       title="Nova tarefa"
       open={open}
       onCancel={handleClose}
+      width="min(520px, 95vw)"
       footer={
-        <Button type="primary" onClick={handleSave}>
+        <Button
+          type="primary"
+          onClick={handleSave}
+          className="w-full sm:w-auto"
+        >
           Salvar
         </Button>
       }

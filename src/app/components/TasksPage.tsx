@@ -61,11 +61,13 @@ export default function TasksPage() {
       title: 'Título',
       dataIndex: 'title',
       key: 'title',
+      width: '20%',
     },
     {
       title: 'Descrição',
       dataIndex: 'description',
       key: 'description',
+      responsive: ['md'],
       render: (description: string) => (
         <span className="line-clamp-2 max-w-xs text-gray-500">
           {description || '—'}
@@ -76,6 +78,7 @@ export default function TasksPage() {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
+      width: '140px',
       render: (status: TaskStatus) => (
         <Tag color={STATUS_COLORS[status]}>{STATUS_LABELS[status]}</Tag>
       ),
@@ -84,6 +87,8 @@ export default function TasksPage() {
       title: 'Criada em',
       dataIndex: 'createdAt',
       key: 'createdAt',
+      responsive: ['sm'],
+      width: '130px',
       render: (date: Date) =>
         date.toLocaleDateString('pt-BR', {
           day: '2-digit',
@@ -94,6 +99,7 @@ export default function TasksPage() {
     {
       title: 'Ações',
       key: 'actions',
+      width: '90px',
       render: (_, record) => (
         <Space>
           <Button
@@ -113,27 +119,29 @@ export default function TasksPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
+    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 md:p-8">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl font-semibold text-gray-900">Tarefas</h1>
+        <div className="mb-4 flex items-center justify-between sm:mb-6">
+          <h1 className="text-xl font-semibold text-gray-900 sm:text-2xl">
+            Tarefas
+          </h1>
           <Button
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => setModalOpen(true)}
             className="bg-indigo-500 hover:bg-indigo-600"
           >
-            Nova Tarefa
+            <span className="hidden sm:inline">Nova Tarefa</span>
           </Button>
         </div>
 
-        <div className="rounded-xl bg-white p-6 shadow-sm">
+        <div className="rounded-xl bg-white p-3 shadow-sm sm:p-6">
           <div className="mb-4">
             <Select<StatusFilter>
               value={statusFilter}
               onChange={setStatusFilter}
               options={STATUS_FILTER_OPTIONS}
-              style={{ width: 200 }}
+              className="w-full sm:w-48"
             />
           </div>
 
@@ -143,6 +151,7 @@ export default function TasksPage() {
             rowKey="id"
             locale={{ emptyText: 'Nenhuma tarefa encontrada' }}
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
+            scroll={{ x: true }}
           />
         </div>
       </div>
